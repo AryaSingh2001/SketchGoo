@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Drawing Tool Pro</title>
+  <style>
+    /* ----- Reset & Variables ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2937;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --shadow: 0 8px 24px rgba(0,0,0,0.08);
+      --radius: 12px;
+      --transition: 0.2s ease;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .app {
+      max-width: 1100px;
+      width: 100%;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 20px 24px 24px;
+    }
+
+    /* ----- Header ----- */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+    .header .shortcuts {
+      font-size: 13px;
+      color: #6b7280;
+      background: #f3f4f6;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    /* ----- Toolbar ----- */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .toolbar .group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+      margin-right: 8px;
+    }
+    .toolbar .group:last-child {
+      border-right: none;
+      margin-right: 0;
+    }
+    .toolbar button {
+      padding: 6px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .toolbar button:hover {
+      background: #f1f5f9;
+    }
+    .toolbar button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    }
+    .toolbar button.active:hover {
+      background: var(--primary-hover);
+    }
+    .toolbar button.danger {
+      color: var(--danger);
+    }
+    .toolbar button.danger:hover {
+      background: #fee2e2;
+    }
+    .toolbar label {
+      font-size: 13px;
+      color: #4b5563;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .toolbar input[type="color"] {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      cursor: pointer;
+      background: white;
+    }
+    .toolbar input[type="range"] {
+      width: 70px;
+      accent-color: var(--primary);
+    }
+    .toolbar .badge {
+      font-size: 12px;
+      background: #e5e7eb;
+      padding: 2px 8px;
+      border-radius: 12px;
+      color: #374151;
+    }
+
+    /* ----- Canvas Area ----- */
+    .canvas-wrapper {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+      background: #ffffff;
+      background-image: 
+        linear-gradient(rgba(200,200,200,0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,200,200,0.15) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* ----- Bottom bar ----- */
+    .bottom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .status span {
+      font-weight: 500;
+      color: var(--text);
+    }
+    .status .coord {
+      font-family: 'Courier New', monospace;
+      background: #f3f4f6;
+      padding: 2px 10px;
+      border-radius: 6px;
+    }
+    .properties {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      background: #f9fafb;
+      padding: 4px 14px;
+      border-radius: 20px;
+      align-items: center;
+    }
+    .properties .label {
+      color: #6b7280;
+    }
+    .properties .value {
+      font-weight: 500;
+    }
+
+    /* ----- Responsive ----- */
+    @media (max-width: 700px) {
+      .app { padding: 12px; }
+      .toolbar .group { border-right: none; padding-right: 0; margin-right: 0; }
+      .header h1 { font-size: 20px; }
+      .bottom-bar { flex-direction: column; align-items: stretch; }
+      .properties { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>✏️ Drawing Tool</h1>
+    <div class="shortcuts">Keys: 1-Line 2-Rect 3-Circle 4-Select | Ctrl+Z/Y</div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar" id="toolbar">
+    <!-- Drawing tools -->
+    <div class="group">
+      <button id="btnLine" class="active" title="Line (1)">📏 Line</button>
+      <button id="btnRect" title="Rectangle (2)">▭ Rect</button>
+      <button id="btnCircle" title="Circle (3)">⭕ Circle</button>
+      <button id="btnSelect" title="Select/Move (4)">🖱️ Select</button>
+    </div>
+
+    <!-- Stroke settings -->
+    <div class="group">
+      <label>🎨 <input type="color" id="strokeColor" value="#222222" /></label>
+      <label>Width <input type="range" id="lineWidth" min="1" max="8" value="2" step="0.5" /></label>
+    </div>
+
+    <!-- Actions -->
+    <div class="group">
+      <button id="btnDelete" class="danger" title="Delete selected (Delete/Backspace)">🗑️ Delete</button>
+      <button id="btnClear" class="danger" title="Clear all shapes">🧹 Clear</button>
+      <button id="btnUndo" title="Undo (Ctrl+Z)">↩️ Undo</button>
+      <button id="btnRedo" title="Redo (Ctrl+Y)">↪️ Redo</button>
+    </div>
+
+    <!-- Export/Import -->
+    <div class="group">
+      <button id="btnExportJSON">⬇️ JSON</button>
+      <button id="btnExportPNG">🖼️ PNG</button>
+      <label>📂 Import <input type="file" id="fileInput" accept=".json" style="display:none;" /></label>
+      <button id="btnImport" title="Import JSON">📂</button>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-wrapper">
+    <canvas id="canvas" width="900" height="600"></canvas>
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="bottom-bar">
+    <div class="status">
+      <span>Mode: <span id="statusMode">Line</span></span>
+      <span>Shapes: <span id="shapeCount">0</span></span>
+      <span class="coord">📍 <span id="coordDisplay">0, 0</span></span>
+    </div>
+    <div class="properties" id="propertiesPanel">
+      <span class="label">Selected:</span>
+      <span class="value" id="selectedInfo">None</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  STATE (same as before, with added stroke settings)
+  // ============================================================
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  let shapes = [];
+  let selectedIndex = -1;
+  let currentShape = null;
+  let isDrawing = false;
+  let startX = 0, startY = 0;
+  let currentMode = 'line';
+  let history = [];
+  let historyIndex = -1;
+  const MAX_HISTORY = 50;
+
+  // UI state
+  let strokeColor = '#222222';
+  let lineWidth = 2;
+
+  // Drag state
+  let isDragging = false;
+  let dragOffsetX = 0, dragOffsetY = 0;
+
+  // DOM refs
+  const statusMode = document.getElementById('statusMode');
+  const shapeCountEl = document.getElementById('shapeCount');
+  const coordDisplay = document.getElementById('coordDisplay');
+  const selectedInfo = document.getElementById('selectedInfo');
+
+  // ============================================================
+  //  HELPERS (unchanged)
+  // ============================================================
+  function getMousePos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  function pushHistory() {
+    history = history.slice(0, historyIndex + 1);
+    const snapshot = shapes.map(s => JSON.parse(JSON.stringify(s)));
+    history.push(snapshot);
+    if (history.length > MAX_HISTORY) history.shift();
+    historyIndex = history.length - 1;
+  }
+
+  function restoreHistory(index) {
+    if (index < 0 || index >= history.length) return;
+    shapes = history[index].map(s => JSON.parse(JSON.stringify(s)));
+    historyIndex = index;
+    selectedIndex = -1;
+    currentShape = null;
+    isDrawing = false;
+    render();
+    updateStatus();
+  }
+
+  // ============================================================
+  //  SHAPE FACTORIES, DRAWING, HIT TEST (same)
+  // ============================================================
+  function createShape(type, params) {
+    return { type, ...params };
+  }
+
+  function drawShape(ctx, shape, isSelected) {
+    ctx.save();
+    const color = shape.strokeColor || strokeColor;
+    const width = shape.lineWidth || lineWidth;
+
+    if (isSelected) {
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+    } else {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash([]);
+    }
+
+    switch (shape.type) {
+      case 'line':
+        ctx.beginPath();
+        ctx.moveTo(shape.x1, shape.y1);
+        ctx.lineTo(shape.x2, shape.y2);
+        ctx.stroke();
+        break;
+      case 'rect':
+        ctx.strokeRect(shape.x, shape.y, shape.width, shape.height);
+        break;
+      case 'circle':
+        ctx.beginPath();
+        ctx.arc(shape.cx, shape.cy, shape.r, 0, 2 * Math.PI);
+        ctx.stroke();
+        break;
+    }
+
+    // Bounding box for selected
+    if (isSelected) {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 1;
+      let bbox = getShapeBoundingBox(shape);
+      if (bbox) {
+        ctx.strokeRect(bbox.x - 4, bbox.y - 4, bbox.w + 8, bbox.h + 8);
+      }
+    }
+
+    // Permanent label
+    if (shape.label) {
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '14px sans-serif';
+      ctx.fillText(shape.label, shape.labelX || 10, shape.labelY || 20);
+    }
+    ctx.restore();
+  }
+
+  function getShapeBoundingBox(shape) {
+    switch (shape.type) {
+      case 'line':
+        return {
+          x: Math.min(shape.x1, shape.x2),
+          y: Math.min(shape.y1, shape.y2),
+          w: Math.abs(shape.x2 - shape.x1),
+          h: Math.abs(shape.y2 - shape.y1)
+        };
+      case 'rect':
+        return { x: shape.x, y: shape.y, w: shape.width, h: shape.height };
+      case 'circle':
+        return { x: shape.cx - shape.r, y: shape.cy - shape.r, w: shape.r * 2, h: shape.r * 2 };
+      default: return null;
+    }
+  }
+
+  function hitTest(shape, px, py) {
+    const margin = 6;
+    switch (shape.type) {
+      case 'line': {
+        const x1 = shape.x1, y1 = shape.y1, x2 = shape.x2, y2 = shape.y2;
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx*dx + dy*dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1) < margin;
+        let t = ((px - x1)*dx + (py - y1)*dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        const nearX = x1 + t*dx, nearY = y1 + t*dy;
+        return Math.hypot(px - nearX, py - nearY) < margin;
+      }
+      case 'rect':
+        return px >= shape.x - margin && px <= shape.x + shape.width + margin &&
+               py >= shape.y - margin && py <= shape.y + shape.height + margin;
+      case 'circle': {
+        const dist = Math.hypot(px - shape.cx, py - shape.cy);
+        return dist <= shape.r + margin;
+      }
+      default: return false;
+    }
+  }
+
+  function translateShape(shape, dx, dy) {
+    switch (shape.type) {
+      case 'line':
+        shape.x1 += dx; shape.y1 += dy;
+        shape.x2 += dx; shape.y2 += dy;
+        if (shape.labelX !== undefined) shape.labelX += dx;
+        if (shape.labelY !== undefined) shape.labelY += dy;
+        break;
+      case 'rect':
+        shape.x += dx; shape.y += dy;
+        if (shape.labelX !== undefined) shape.labelX += dx;
+        if (shape.labelY !== undefined) shape.labelY += dy;
+        break;
+      case 'circle':
+        shape.cx += dx; shape.cy += dy;
+        if (shape.labelX !== undefined) shape.labelX += dx;
+        if (shape.labelY !== undefined) shape.labelY += dy;
+        break;
+    }
+  }
+
+  // ============================================================
+  //  RENDER
+  // ============================================================
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw grid (light)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(200,200,200,0.2)';
+    ctx.lineWidth = 0.5;
+    for (let x = 0; x <= canvas.width; x += 20) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= canvas.height; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Draw finished shapes
+    shapes.forEach((shape, idx) => {
+      drawShape(ctx, shape, idx === selectedIndex);
+    });
+
+    // Draw current shape (live)
+    if (currentShape) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = lineWidth;
+      switch (currentShape.type) {
+        case 'line':
+          ctx.beginPath();
+          ctx.moveTo(currentShape.x1, currentShape.y1);
+          ctx.lineTo(currentShape.x2, currentShape.y2);
+          ctx.stroke();
+          break;
+        case 'rect':
+          ctx.strokeRect(currentShape.x, currentShape.y, currentShape.width, currentShape.height);
+          break;
+        case 'circle':
+          ctx.beginPath();
+          ctx.arc(currentShape.cx, currentShape.cy, currentShape.r, 0, 2 * Math.PI);
+          ctx.stroke();
+          break;
+      }
+      ctx.restore();
+
+      // Live dimension label
+      ctx.save();
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '14px sans-serif';
+      if (currentShape.type === 'line') {
+        const len = Math.hypot(currentShape.x2 - currentShape.x1, currentShape.y2 - currentShape.y1);
+        const midX = (currentShape.x1 + currentShape.x2)/2;
+        const midY = (currentShape.y1 + currentShape.y2)/2;
+        ctx.fillText(`Length: ${len.toFixed(1)}`, midX + 8, midY - 8);
+      } else if (currentShape.type === 'rect') {
+        ctx.fillText(`${currentShape.width.toFixed(1)} × ${currentShape.height.toFixed(1)}`, currentShape.x + 8, currentShape.y - 10);
+      } else if (currentShape.type === 'circle') {
+        ctx.fillText(`r: ${currentShape.r.toFixed(1)}`, currentShape.cx + 8, currentShape.cy - 8);
+      }
+      ctx.restore();
+    }
+
+    shapeCountEl.textContent = shapes.length;
+    updateSelectedInfo();
+  }
+
+  function updateStatus() {
+    const modeNames = { line: 'Line', rect: 'Rectangle', circle: 'Circle', select: 'Select' };
+    statusMode.textContent = modeNames[currentMode] || currentMode;
+  }
+
+  function updateSelectedInfo() {
+    if (selectedIndex === -1 || !shapes[selectedIndex]) {
+      selectedInfo.textContent = 'None';
+      return;
+    }
+    const s = shapes[selectedIndex];
+    let info = `${s.type}`;
+    switch (s.type) {
+      case 'line': info += ` (${Math.hypot(s.x2-s.x1, s.y2-s.y1).toFixed(1)})`; break;
+      case 'rect': info += ` (${s.width.toFixed(1)}×${s.height.toFixed(1)})`; break;
+      case 'circle': info += ` (r=${s.r.toFixed(1)})`; break;
+    }
+    selectedInfo.textContent = info;
+  }
+
+  // ============================================================
+  //  FINALIZE SHAPE (with stroke settings)
+  // ============================================================
+  function finalizeShape() {
+    if (!currentShape) return;
+    let shape = { ...currentShape };
+    // Store current stroke settings
+    shape.strokeColor = strokeColor;
+    shape.lineWidth = lineWidth;
+
+    let label = '';
+    let labelX = 0, labelY = 0;
+    switch (shape.type) {
+      case 'line': {
+        const len = Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1);
+        label = `Length: ${len.toFixed(1)}`;
+        labelX = (shape.x1 + shape.x2)/2 + 8;
+        labelY = (shape.y1 + shape.y2)/2 - 8;
+        break;
+      }
+      case 'rect': {
+        label = `${shape.width.toFixed(1)} × ${shape.height.toFixed(1)}`;
+        labelX = shape.x + 8;
+        labelY = shape.y - 10;
+        break;
+      }
+      case 'circle': {
+        label = `r: ${shape.r.toFixed(1)}`;
+        labelX = shape.cx + 8;
+        labelY = shape.cy - 8;
+        break;
+      }
+    }
+    shape.label = label;
+    shape.labelX = labelX;
+    shape.labelY = labelY;
+
+    shapes.push(shape);
+    pushHistory();
+    currentShape = null;
+    isDrawing = false;
+    selectedIndex = -1;
+    render();
+    updateStatus();
+  }
+
+  // ============================================================
+  //  MOUSE EVENTS (same as before, with small updates)
+  // ============================================================
+  function onMouseDown(e) {
+    const pos = getMousePos(e);
+    coordDisplay.textContent = `${pos.x.toFixed(0)}, ${pos.y.toFixed(0)}`;
+
+    if (currentMode === 'select') {
+      let found = -1;
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        if (hitTest(shapes[i], pos.x, pos.y)) { found = i; break; }
+      }
+      if (found !== -1) {
+        selectedIndex = found;
+        render();
+        const bbox = getShapeBoundingBox(shapes[found]);
+        if (bbox) {
+          dragOffsetX = pos.x - bbox.x;
+          dragOffsetY = pos.y - bbox.y;
+        } else { dragOffsetX = 0; dragOffsetY = 0; }
+        isDragging = true;
+      } else {
+        selectedIndex = -1;
+        render();
+      }
+      return;
+    }
+
+    startX = pos.x;
+    startY = pos.y;
+    isDrawing = true;
+    switch (currentMode) {
+      case 'line':
+        currentShape = { type: 'line', x1: startX, y1: startY, x2: startX, y2: startY };
+        break;
+      case 'rect':
+        currentShape = { type: 'rect', x: startX, y: startY, width: 0, height: 0 };
+        break;
+      case 'circle':
+        currentShape = { type: 'circle', cx: startX, cy: startY, r: 0 };
+        break;
+    }
+    render();
+  }
+
+  function onMouseMove(e) {
+    const pos = getMousePos(e);
+    coordDisplay.textContent = `${pos.x.toFixed(0)}, ${pos.y.toFixed(0)}`;
+
+    if (currentMode === 'select' && isDragging && selectedIndex !== -1) {
+      const shape = shapes[selectedIndex];
+      const bbox = getShapeBoundingBox(shape);
+      if (!bbox) return;
+      const dx = pos.x - (bbox.x + dragOffsetX);
+      const dy = pos.y - (bbox.y + dragOffsetY);
+      translateShape(shape, dx, dy);
+      render();
+      return;
+    }
+
+    if (!isDrawing || !currentShape) return;
+    switch (currentShape.type) {
+      case 'line':
+        currentShape.x2 = pos.x;
+        currentShape.y2 = pos.y;
+        break;
+      case 'rect':
+        currentShape.width = pos.x - currentShape.x;
+        currentShape.height = pos.y - currentShape.y;
+        break;
+      case 'circle':
+        currentShape.r = Math.hypot(pos.x - currentShape.cx, pos.y - currentShape.cy);
+        break;
+    }
+    render();
+  }
+
+  function onMouseUp(e) {
+    if (currentMode === 'select') {
+      if (isDragging && selectedIndex !== -1) {
+        pushHistory();
+        isDragging = false;
+        render();
+      }
+      return;
+    }
+    if (!isDrawing || !currentShape) return;
+    isDrawing = false;
+    let valid = true;
+    switch (currentShape.type) {
+      case 'line':
+        if (Math.hypot(currentShape.x2 - currentShape.x1, currentShape.y2 - currentShape.y1) < 2) valid = false;
+        break;
+      case 'rect':
+        if (Math.abs(currentShape.width) < 2 || Math.abs(currentShape.height) < 2) valid = false;
+        break;
+      case 'circle':
+        if (currentShape.r < 2) valid = false;
+        break;
+    }
+    if (valid) {
+      if (currentShape.type === 'rect') {
+        if (currentShape.width < 0) {
+          currentShape.x += currentShape.width;
+          currentShape.width = -currentShape.width;
+        }
+        if (currentShape.height < 0) {
+          currentShape.y += currentShape.height;
+          currentShape.height = -currentShape.height;
+        }
+      }
+      finalizeShape();
+    } else {
+      currentShape = null;
+      render();
+    }
+  }
+
+  // ============================================================
+  //  DELETE / CLEAR
+  // ============================================================
+  function deleteSelected() {
+    if (selectedIndex === -1) return;
+    shapes.splice(selectedIndex, 1);
+    selectedIndex = -1;
+    pushHistory();
+    render();
+    updateStatus();
+  }
+
+  function clearAll() {
+    if (shapes.length === 0) return;
+    if (!confirm('Delete all shapes?')) return;
+    shapes = [];
+    selectedIndex = -1;
+    currentShape = null;
+    isDrawing = false;
+    pushHistory();
+    render();
+    updateStatus();
+  }
+
+  // ============================================================
+  //  EXPORT / IMPORT
+  // ============================================================
+  function exportJSON() {
+    const data = { shapes: shapes.map(s => {
+      const { label, labelX, labelY, ...rest } = s;
+      return rest;
+    }) };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'drawing.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPNG() {
+    const link = document.createElement('a');
+    link.download = 'drawing.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function importJSON(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.shapes && Array.isArray(data.shapes)) {
+          shapes = data.shapes.map(s => ({ ...s }));
+          selectedIndex = -1;
+          currentShape = null;
+          isDrawing = false;
+          pushHistory();
+          render();
+          updateStatus();
+        } else {
+          alert('Invalid JSON format');
+        }
+      } catch (err) {
+        alert('Error parsing JSON');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ============================================================
+  //  UI SETUP
+  // ============================================================
+  function setActiveButton(id) {
+    document.querySelectorAll('#toolbar .group button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // Tool buttons
+  document.getElementById('btnLine').addEventListener('click', () => {
+    currentMode = 'line';
+    selectedIndex = -1; currentShape = null; isDrawing = false;
+    render(); updateStatus(); setActiveButton('btnLine');
+  });
+  document.getElementById('btnRect').addEventListener('click', () => {
+    currentMode = 'rect';
+    selectedIndex = -1; currentShape = null; isDrawing = false;
+    render(); updateStatus(); setActiveButton('btnRect');
+  });
+  document.getElementById('btnCircle').addEventListener('click', () => {
+    currentMode = 'circle';
+    selectedIndex = -1; currentShape = null; isDrawing = false;
+    render(); updateStatus(); setActiveButton('btnCircle');
+  });
+  document.getElementById('btnSelect').addEventListener('click', () => {
+    currentMode = 'select';
+    selectedIndex = -1; currentShape = null; isDrawing = false;
+    render(); updateStatus(); setActiveButton('btnSelect');
+  });
+
+  // Stroke color & width
+  document.getElementById('strokeColor').addEventListener('input', (e) => {
+    strokeColor = e.target.value;
+  });
+  document.getElementById('lineWidth').addEventListener('input', (e) => {
+    lineWidth = parseFloat(e.target.value);
+  });
+
+  // Actions
+  document.getElementById('btnDelete').addEventListener('click', deleteSelected);
+  document.getElementById('btnClear').addEventListener('click', clearAll);
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (historyIndex > 0) restoreHistory(historyIndex - 1);
+  });
+  document.getElementById('btnRedo').addEventListener('click', () => {
+    if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1);
+  });
+  document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
+  document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+  document.getElementById('btnImport').addEventListener('click', () => {
+    document.getElementById('fileInput').click();
+  });
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      importJSON(e.target.files[0]);
+      e.target.value = '';
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (document.activeElement?.tagName !== 'INPUT') deleteSelected();
+    }
+    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); if (historyIndex > 0) restoreHistory(historyIndex - 1); }
+    if (e.ctrlKey && e.key === 'y') { e.preventDefault(); if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); }
+    if (e.key === '1') document.getElementById('btnLine').click();
+    if (e.key === '2') document.getElementById('btnRect').click();
+    if (e.key === '3') document.getElementById('btnCircle').click();
+    if (e.key === '4') document.getElementById('btnSelect').click();
+  });
+
+  // Mouse events
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('mouseleave', () => {
+    if (isDrawing && currentShape && currentMode !== 'select') {
+      currentShape = null;
+      isDrawing = false;
+      render();
+    }
+  });
+
+  // Init
+  pushHistory();
+  render();
+  updateStatus();
+  setActiveButton('btnLine');
+</script>
+</body>
+</html>
